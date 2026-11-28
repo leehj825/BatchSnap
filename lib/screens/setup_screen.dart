@@ -25,27 +25,27 @@ class _SetupScreenState extends State<SetupScreen> {
       TextEditingController(text: s.suffix);
 
   static const _presets = [200, 500, 1024, 2048];
-  // Presets available in the free version.
+  // Presets available without unlocking.
   static const _freePresets = {500, 1024, 2048};
 
-  bool get _pro => AppState.instance.hasProAccess;
+  bool get _unlocked => AppState.instance.isUnlocked;
 
   @override
   void initState() {
     super.initState();
-    AppState.instance.addListener(_onPro);
-    // EXIF removal is a Pro feature, so it defaults to off for free users.
-    if (!_pro) s.stripExif = false;
-    if (!_pro && s.mode == CompressMode.target && s.targetKb == 200) {
+    AppState.instance.addListener(_onUnlock);
+    // EXIF removal is locked until an ad is watched, so it defaults to off.
+    if (!_unlocked) s.stripExif = false;
+    if (!_unlocked && s.mode == CompressMode.target && s.targetKb == 200) {
       s.targetKb = 500;
     }
   }
 
-  void _onPro() => setState(() {});
+  void _onUnlock() => setState(() {});
 
   @override
   void dispose() {
-    AppState.instance.removeListener(_onPro);
+    AppState.instance.removeListener(_onUnlock);
     _suffix.dispose();
     super.dispose();
   }
@@ -60,8 +60,8 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _customKb() async {
-    if (!_pro) {
-      await showProDialog(context, 'Custom target sizes (e.g. 150KB) are a Pro feature.');
+    if (!_unlocked) {
+      await showUnlockDialog(context, 'Custom target sizes (e.g. 150KB) are locked.');
       return;
     }
     final c = TextEditingController();
@@ -88,9 +88,9 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _convert() async {
-    if (!_pro && images.length > AppState.freeBatchLimit) {
-      await showProDialog(context,
-          'The free version converts up to ${AppState.freeBatchLimit} photos at a time.');
+    if (!_unlocked && images.length > AppState.freeBatchLimit) {
+      await showUnlockDialog(context,
+          'Converting more than ${AppState.freeBatchLimit} photos at once is locked.');
       return;
     }
     s.suffix = _suffix.text.trim();
@@ -177,11 +177,11 @@ class _SetupScreenState extends State<SetupScreen> {
                     children: [
                       SwitchListTile(
                         title: const Text('Remove private info (GPS · EXIF)'),
-                        subtitle: _pro ? null : const Text('Pro feature'),
+                        subtitle: _unlocked ? null : const Text('Watch an ad to unlock'),
                         value: s.stripExif,
                         onChanged: (v) {
-                          if (!_pro) {
-                            showProDialog(context, 'Bulk GPS/EXIF removal is a Pro feature.');
+                          if (!_unlocked) {
+                            showUnlockDialog(context, 'Bulk GPS/EXIF removal is locked.');
                             return;
                           }
                           setState(() => s.stripExif = v);
@@ -265,13 +265,13 @@ class _SetupScreenState extends State<SetupScreen> {
       for (final kb in _presets)
         ChoiceChip(
           label: Text('Under ${formatKb(kb)}'),
-          avatar: (!_pro && !_freePresets.contains(kb))
+          avatar: (!_unlocked && !_freePresets.contains(kb))
               ? const Icon(Icons.lock_outline, size: 16)
               : null,
           selected: s.targetKb == kb,
           onSelected: (_) {
-            if (!_pro && !_freePresets.contains(kb)) {
-              showProDialog(context, 'The 200KB preset is a Pro feature.');
+            if (!_unlocked && !_freePresets.contains(kb)) {
+              showUnlockDialog(context, 'The 200KB preset is locked.');
               return;
             }
             setState(() => s.targetKb = kb);
@@ -279,7 +279,7 @@ class _SetupScreenState extends State<SetupScreen> {
         ),
       ChoiceChip(
         label: Text(custom ? 'Under ${formatKb(s.targetKb)}' : 'Custom'),
-        avatar: _pro ? null : const Icon(Icons.lock_outline, size: 16),
+        avatar: _unlocked ? null : const Icon(Icons.lock_outline, size: 16),
         selected: custom,
         onSelected: (_) => _customKb(),
       ),

@@ -55,21 +55,17 @@ class _DashPainter extends CustomPainter {
 }
 
 /// Standard AdMob banner (320x50) for the bottom of the home screen. Shows
-/// nothing for Pro users or until an ad has loaded, and keeps at least 16dp of
-/// space from the content above.
+/// nothing until an ad has loaded, and keeps at least 16dp of space from the
+/// content above.
 class AdBanner extends StatelessWidget {
   const AdBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([AdsService.ready, AppState.instance]),
-      builder: (context, _) {
-        if (AppState.instance.isPro || !AdsService.ready.value) {
-          return const SizedBox.shrink();
-        }
-        return const _BannerLoader();
-      },
+    return ValueListenableBuilder<bool>(
+      valueListenable: AdsService.ready,
+      builder: (context, ready, _) =>
+          ready ? const _BannerLoader() : const SizedBox.shrink(),
     );
   }
 }
@@ -219,24 +215,24 @@ Widget thumb(String path, {double size = 64}) => ClipRRect(
       ),
     );
 
-/// Pro feature prompt. Offers a rewarded ad that unlocks Pro features for one
-/// batch, plus a test unlock button until billing is integrated.
-Future<void> showProDialog(BuildContext context, String reason) {
+/// Prompt for a locked feature. Watching a rewarded ad unlocks every locked
+/// feature for one batch.
+Future<void> showUnlockDialog(BuildContext context, String reason) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => _ProDialog(reason: reason),
+    builder: (ctx) => _UnlockDialog(reason: reason),
   );
 }
 
-class _ProDialog extends StatefulWidget {
-  const _ProDialog({required this.reason});
+class _UnlockDialog extends StatefulWidget {
+  const _UnlockDialog({required this.reason});
   final String reason;
 
   @override
-  State<_ProDialog> createState() => _ProDialogState();
+  State<_UnlockDialog> createState() => _UnlockDialogState();
 }
 
-class _ProDialogState extends State<_ProDialog> {
+class _UnlockDialogState extends State<_UnlockDialog> {
   bool _loadingAd = false;
   String? _message;
 
@@ -261,13 +257,13 @@ class _ProDialogState extends State<_ProDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Pro feature'),
+      title: const Text('Unlock this feature'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${widget.reason}\n\nA one-time purchase removes ads and unlocks '
-              'unlimited batches, custom target sizes, EXIF/GPS removal, and ZIP sharing.'),
+          Text('${widget.reason}\n\nWatch a short ad to unlock all locked '
+              'features for one batch.'),
           if (_message != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -278,22 +274,14 @@ class _ProDialogState extends State<_ProDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context), child: const Text('Close')),
-        TextButton(
+        FilledButton(
           onPressed: _loadingAd ? null : _watchAd,
           child: _loadingAd
               ? const SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Watch ad: unlock for 1 batch'),
-        ),
-        FilledButton(
-          onPressed: () async {
-            // TODO: replace with the in_app_purchase flow.
-            await AppState.instance.setPro(true);
-            if (context.mounted) Navigator.pop(context);
-          },
-          child: const Text('Unlock Pro (test)'),
+              : const Text('Watch ad to unlock'),
         ),
       ],
     );

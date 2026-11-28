@@ -32,15 +32,6 @@ class HomeScreen extends StatelessWidget {
             title: const Text('BatchSnap',
                 style: TextStyle(fontWeight: FontWeight.w800)),
             actions: [
-              ActionChip(
-                avatar: const Icon(Icons.workspace_premium,
-                    size: 18, color: Color(0xFFB45309)),
-                label: Text(state.isPro ? 'PRO' : 'Get PRO'),
-                backgroundColor: const Color(0xFFFEF3C7),
-                onPressed: state.isPro
-                    ? null
-                    : () => showProDialog(context, 'Unlock all limits with Pro.'),
-              ),
               IconButton(
                 icon: const Icon(Icons.settings_outlined),
                 tooltip: 'Settings',
