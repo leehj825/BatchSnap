@@ -8,23 +8,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models.dart';
 import 'diagnostics.dart';
 
-/// Pro status and conversion history. A ChangeNotifier singleton to keep dependencies minimal.
+/// Rewarded-ad unlock state and conversion history. A ChangeNotifier singleton
+/// to keep dependencies minimal.
 class AppState extends ChangeNotifier {
   AppState._();
   static final instance = AppState._();
 
   static const freeBatchLimit = 10;
-  static const _proKey = 'is_pro';
   static const _historyKey = 'history';
   static const _maxHistory = 30;
-
-  bool isPro = false;
 
   /// Granted by watching a rewarded ad; lasts for one batch only.
   bool tempUnlocked = false;
 
-  /// Pro features are available (purchased, or unlocked by a rewarded ad).
-  bool get hasProAccess => isPro || tempUnlocked;
+  /// Locked features are available (unlocked by watching a rewarded ad).
+  bool get isUnlocked => tempUnlocked;
 
   void grantTempUnlock() {
     tempUnlocked = true;
@@ -40,20 +38,11 @@ class AppState extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    isPro = prefs.getBool(_proKey) ?? false;
     final raw = prefs.getStringList(_historyKey) ?? [];
     history = [
       for (final s in raw)
         HistoryEntry.fromJson(jsonDecode(s) as Map<String, dynamic>)
     ];
-    notifyListeners();
-  }
-
-  /// TODO: once in_app_purchase is wired up, call this only after purchase verification.
-  Future<void> setPro(bool value) async {
-    isPro = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_proKey, value);
     notifyListeners();
   }
 

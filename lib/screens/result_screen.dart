@@ -98,8 +98,8 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Future<void> _shareZip() async {
-    if (!AppState.instance.hasProAccess) {
-      await showProDialog(context, 'Sharing as a ZIP is a Pro feature.');
+    if (!AppState.instance.isUnlocked) {
+      await showUnlockDialog(context, 'Sharing as a ZIP is locked.');
       return;
     }
     final zipPath = '${_outDir.path}/BatchSnap.zip';
@@ -248,7 +248,7 @@ class _ResultScreenState extends State<ResultScreen> {
               Expanded(
                 child: OutlinedButton(
                     onPressed: _shareZip,
-                    child: const Text('Share as ZIP (Pro)')),
+                    child: const Text('Share as ZIP')),
               ),
               const SizedBox(width: 8),
               Expanded(
